@@ -40,14 +40,36 @@ const date = (s, year = true) =>
     timeZone: 'UTC',
   })
 
-export function header({ q, txt, anim, text, secondary }, config, pixels, dark) {
+// The diagonal bands share opacity animations. This avoids 1,600 separate
+// compositor animations while preserving the original 40-by-40 pattern.
+function avatar({ q, anim }, config, { pixels, jpeg }, dark) {
+  const mode = config.photo.mode ?? 'hybrid'
+  if (!['photo', 'hybrid', 'pixels'].includes(mode))
+    throw Error('Use photo, hybrid or pixels for photo.mode')
   const ink = config.themes[dark ? 'dark' : 'light'].portrait
-  const face = repeat(1600, (i) => {
-    const x = i % 40,
-      y = Math.floor(i / 40),
-      tone = pixels[i]
-    return square(31 + x * 9, 31 + y * 9, 7.5, 1.65, tone < 0 ? q[0] : ink[tone], anim(0.19 * (x + y)))
-  })
+  const clip =
+    '<defs><clipPath id="frame"><path d="M66 40H354V48H366V60H378V72H386V348H378V360H366V372H354V380H66V372H54V360H42V348H34V72H42V60H54V48H66Z"/></clipPath></defs>'
+  const bands = Array(79).fill('')
+  if (mode !== 'photo') {
+    for (const [i, tone] of pixels.entries()) {
+      const x = i % 40,
+        y = Math.floor(i / 40)
+      bands[x + y] += square((340 + 88 * x) / 10, (340 + 88 * y) / 10, 8, 1.6, tone < 0 ? q[0] : ink[tone])
+    }
+  }
+  const tiles =
+    mode === 'photo' ? '' : bands.map((cells, i) => group(cells, anim(i * 0.095, 'reveal', 2))).join('')
+  const image =
+    mode === 'pixels'
+      ? ''
+      : `<image x="34" y="34" width="352" height="352" href="data:image/jpeg;base64,${jpeg}"${mode === 'hybrid' ? anim(8, 'reveal', 5) : ''}/>`
+  const corners = 'M30 72V36H66M354 36H390V72M390 348V384H354M66 384H30V348'
+  return clip + group(tiles + image, ' clip-path="url(#frame)"') + line(corners, q[3], 4)
+}
+
+export function header(c, config, photo, dark) {
+  const { q, txt, anim, secondary } = c
+  const face = avatar(c, config, photo, dark)
   let out =
     face +
     icon('terminal', 438, 31, 29, q[3]) +
@@ -65,12 +87,12 @@ export function header({ q, txt, anim, text, secondary }, config, pixels, dark) 
       letter = letters[name[Math.floor(col / 6)]]
     const lit = (letter?.[y - 1] ?? 0) & (16 >> (col % 6))
     const X = 838 - (cols * step) / 2 + x * step,
-      Y = 188 - 4.5 * step + y * step
+      Y = 184 - 4.5 * step + y * step
     const px = (color, attr) =>
       square(+X.toFixed(2), +Y.toFixed(2), +(step * 0.84).toFixed(2), 4, color, attr)
     seed = (seed * 16807) % 2147483647
     const value = seed / 2147483647
-    const base = px(q[value < 0.73 ? 0 : value < 0.96 ? 1 : 2], anim(x * 0.09 + y * 0.08))
+    const base = px(q[value < 0.81 ? 0 : value < 0.985 ? 1 : 2], anim(x * 0.09 + y * 0.08))
     if (!lit) return base
     return (
       base +
@@ -81,12 +103,18 @@ export function header({ q, txt, anim, text, secondary }, config, pixels, dark) 
   const [first, ...rest] = config.role.split(', ')
   const role = [first, rest.join(', ')]
   out += group(
-    txt(438, 328, role[0], squash(role[0], 795, 25)) +
-      txt(438, 363, role[1], squash(role[1], 795, 24)) +
+    txt(438, 328, role[0], squash(role[0], 500, 25)) +
+      txt(438, 363, role[1], squash(role[1], 500, 24)) +
       icon('pin', 437, 378, 23, q[3]) +
       txt(470, 397, config.location, 21, secondary),
     anim(8, 'rise'),
   )
+  const label = config.portfolio.label
+  // GitHub links the entire picture. This gives visitors a visible destination.
+  out +=
+    rect(960, 319, 278, 64, 13, q[3]) +
+    txt(983, 359, label, squash(label, 195, 23), '#FFFFFF') +
+    icon('arrow', 1189, 335, 32, '#FFFFFF')
   return out
 }
 
@@ -242,11 +270,13 @@ export function streak({ heading, txt, anim, q, secondary, text, border }, data)
     txt(808, 268, 'More', 17, secondary)
   out += line('M887 35V270', border, 2)
   const range = (ds) =>
-    ds.length
-      ? date(ds[0].date, ds[0].date.slice(0, 4) !== ds.at(-1).date.slice(0, 4)) +
-        ' - ' +
-        date(ds.at(-1).date)
-      : 'No active days'
+    ds.length === 1
+      ? date(ds[0].date)
+      : ds.length
+        ? date(ds[0].date, ds[0].date.slice(0, 4) !== ds.at(-1).date.slice(0, 4)) +
+          ' - ' +
+          date(ds.at(-1).date)
+        : 'No active days'
   const entries = [
     ['Total', fmt(total), range(days)],
     ['Current streak', current.length + 'd', range(current)],
@@ -274,13 +304,13 @@ export function project({ txt, anim, q, text, secondary, border }, item) {
   let pos = 194
   return (
     group(
-      icon('repo', 30, 25, 25, q[3]) +
-        txt(68, 45, repo, squash(repo, 464, 18), secondary) +
+      icon(item.symbol ?? 'repo', 31, 21, 31, q[4]) +
+        txt(77, 44, repo, squash(repo, 464, 18), secondary) +
         icon('arrow', 562, 24, 28, q[4]),
       anim(1, 'rise'),
     ) +
     group(
-      txt(32, 94, item.name, squash(item.name, 560, 28)) +
+      txt(32, 96, item.name, squash(item.name, 560, 28)) +
         lines.map((s, i) => txt(32, 139 + i * 29, s, 20, secondary)).join(''),
       anim(4, 'rise'),
     ) +

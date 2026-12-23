@@ -7,23 +7,41 @@ const file = (path) => new URL(path, import.meta.url)
 const config = JSON.parse(await readFile(file('config.json'), 'utf8'))
 const { name, role, bio, location, stack, projects, links, about, cycleSeconds } = config
 if (cycleSeconds < 10 || cycleSeconds > 14) throw Error('cycleSeconds must be 10 to 14')
+const metricKeys = ['stats', 'languages', 'streak']
+async function hasPublishedCards() {
+  try {
+    for (const mode of ['light', 'dark']) {
+      const header = await readFile(file('cards/header-' + mode + '.svg'), 'utf8')
+      if (!header.includes('>@' + esc(config.username) + '</text>')) return false
+      for (const key of metricKeys) {
+        const s = await readFile(file('cards/' + key + '-' + mode + '.svg'), 'utf8')
+        if (!s.startsWith('<svg ') || s.includes('Sample data')) return false
+      }
+    }
+    return true
+  } catch (error) {
+    if (error.code === 'ENOENT') return false
+    throw error
+  }
+}
 let data
 try {
   data = JSON.parse(await readFile(file('data/github.json'), 'utf8'))
   if (data.login !== config.username) throw Error('Cached account differs. Fetch again before rendering.')
 } catch (e) {
   if (e.code !== 'ENOENT') throw e
-  data = sample()
+  data = (await hasPublishedCards()) ? { published: true } : sample()
 }
-const pixels = await portrait(config.photo)
+const photo = await portrait(config.photo)
 const note = data.sample ? 'Sample data. ' : ''
 const rows = [
   [
     [
       'header',
       420,
-      `${name} - ${role} - ${location}. ${bio}`,
-      (c, dark) => cards.header(c, config, pixels, dark),
+      `${name} - ${role} - ${location}. ${bio} ${config.portfolio.label}.`,
+      (c, dark) => cards.header(c, config, photo, dark),
+      config.portfolio.url,
     ],
   ],
   [
@@ -34,6 +52,25 @@ const rows = [
       (c) => cards.about(c, config),
     ],
   ],
+  [
+    [
+      'projects',
+      88,
+      'Selected projects',
+      (c) => '<g' + c.anim(1, 'rise') + '>' + c.heading('folder', 'Selected projects') + '</g>',
+    ],
+  ],
+  ...Array.from({ length: Math.ceil(projects.length / 2) }, (_, i) =>
+    projects
+      .slice(2 * i, 2 * i + 2)
+      .map((item, j) => [
+        'project-' + (2 * i + j + 1),
+        300,
+        item.name + '. ' + item.description,
+        (c) => cards.project(c, item),
+        item.url,
+      ]),
+  ),
   [
     [
       'stack',
@@ -66,25 +103,6 @@ const rows = [
       (c) => cards.streak(c, data),
     ],
   ],
-  [
-    [
-      'projects',
-      88,
-      'Selected projects',
-      (c) => '<g' + c.anim(1, 'rise') + '>' + c.heading('folder', 'Selected projects') + '</g>',
-    ],
-  ],
-  ...Array.from({ length: Math.ceil(projects.length / 2) }, (_, i) =>
-    projects
-      .slice(2 * i, 2 * i + 2)
-      .map((item, j) => [
-        'project-' + (2 * i + j + 1),
-        300,
-        item.name + '. ' + item.description,
-        (c) => cards.project(c, item),
-        item.url,
-      ]),
-  ),
   links.map((item) => [
     'link-' + item.name.toLowerCase(),
     90,
@@ -105,13 +123,15 @@ for (const row of rows) {
     const w = { 100: 1280, 49: 626, 23: 294 }[width]
     if (href && !['https:', 'mailto:'].includes(new URL(href).protocol)) throw Error('Invalid link')
     for (const mode of ['light', 'dark']) {
+      const filename = key + '-' + mode + '.svg'
+      generated.add(filename)
+      if (data.published && metricKeys.includes(key)) continue
       const c = canvas(config.themes[mode], w, height, alt, cycleSeconds)
       const svg = await c.svg(draw(c, mode === 'dark'))
-      const filename = key + '-' + mode + '.svg'
       await writeFile(file('cards/' + filename), svg)
-      generated.add(filename)
     }
-    const picture = `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="./profile/cards/${key}-dark.svg">\n  <source media="(prefers-color-scheme: light)" srcset="./profile/cards/${key}-light.svg">\n  <img width="${width}%" src="./profile/cards/${key}-light.svg" alt="${esc(alt)}">\n</picture>`
+    // Whitespace inside a linked picture can show up as a tiny blue underline.
+    const picture = `<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/${key}-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/${key}-light.svg"><img width="${width}%" src="./profile/cards/${key}-light.svg" alt="${esc(alt)}"></picture>`
     pictures.push(href ? `<a href="${esc(href)}">${picture}</a>` : picture)
   }
   markup.push('<p align="center">\n' + pictures.join(' ') + '\n</p>')
@@ -122,5 +142,5 @@ for (const filename of await readdir(file('cards/'))) {
 }
 await writeFile(file('../README.md'), markup.join('\n\n') + '\n')
 console.log(
-  `Rendered ${generated.size} SVGs and README.md with ${data.sample ? 'labeled sample' : 'GitHub'} data.`,
+  `Rendered ${generated.size} SVGs and README.md with ${data.sample ? 'labeled sample' : data.published ? 'last published GitHub' : 'fresh GitHub'} data.`,
 )

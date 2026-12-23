@@ -96,7 +96,9 @@ export async function collect(login, request = graphql, now = Date.now()) {
 
 async function main() {
   if (!process.env.GITHUB_TOKEN?.trim()) {
-    console.log('No GITHUB_TOKEN. Skipping fetch. Render will use cached data or labeled samples.')
+    console.log(
+      'No GITHUB_TOKEN. Skipping fetch. Render will use cached data, published cards or labeled samples.',
+    )
     return
   }
   const config = JSON.parse(await readFile(join(root, 'config.json'), 'utf8'))

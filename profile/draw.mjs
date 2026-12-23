@@ -35,6 +35,10 @@ export function wrap(str, n) {
 }
 
 const paths = {
+  workout: 'M2 12h2m4 0h8m4 0h2M4 7h4v10H4zM16 7h4v10h-4zM2 9v6M22 9v6',
+  snippet: 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18',
+  document: 'M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h5',
+  server: 'M3 3h18v7H3zM3 14h18v7H3zM7 6.5h1M7 17.5h1M14 6.5h3M14 17.5h3',
   terminal: 'M4 5l7 7-7 7M13 19h8',
   pin: 'M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
   repo: 'M5 18V5q0-2 2-2h12v15H7a2 2 0 0 0 0 4h12M9 3v8l2.5-2 2.5 2V3',
@@ -84,6 +88,7 @@ const effects = {
     'opacity:1;transform:translateY(0)',
   ],
   draw: ['stroke-dashoffset:1', 'stroke-dashoffset:.1', 'stroke-dashoffset:0'],
+  reveal: ['opacity:0', 'opacity:.92', 'opacity:1'],
   glow: ['opacity:0', 'opacity:.85', 'opacity:0'],
 }
 export function canvas(theme, w, h, title, cycle) {
@@ -136,8 +141,14 @@ ${body}
 export async function portrait({ path, crop, background, tolerance, ignoreCells = [] }) {
   let image = sharp(fileURLToPath(new URL(path, import.meta.url))).rotate()
   if (crop) image = image.extract(crop)
+  // The photo stays inside the SVG, so the browser never fetches a second asset.
+  const jpeg = await image
+    .clone()
+    .resize(400, 400, { fit: 'cover' })
+    .jpeg({ quality: 94, chromaSubsampling: '4:4:4' })
+    .toBuffer()
   const raw = await image.resize(40, 40, { fit: 'cover' }).ensureAlpha().raw().toBuffer()
-  return Array.from({ length: 1600 }, (_, i) => {
+  const pixels = Array.from({ length: 1600 }, (_, i) => {
     const [r, g, b, a] = raw.subarray(i * 4, i * 4 + 4)
     const x = i % 40,
       y = Math.floor(i / 40)
@@ -153,4 +164,5 @@ export async function portrait({ path, crop, background, tolerance, ignoreCells 
     const light = 0.299 * r + 0.587 * g + 0.114 * b
     return [25, 54, 80, 110, 138, 168].filter((t) => light >= t).length
   })
+  return { pixels, jpeg: jpeg.toString('base64') }
 }

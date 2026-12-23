@@ -1,6 +1,14 @@
 # Syed Omer Ali · GitHub profile
 
-Edit `profile/config.json` for the public profile. The first project list and stack render in order. The additional lists stay in the config for future swaps. Each project and social link has its own clickable image. The header supports uppercase Latin letters.
+Edit `profile/config.json` for the public profile. The first project list and stack render in order. The additional lists stay in the config for future swaps. Each project and social link has its own clickable image. The header supports uppercase Latin letters. The whole header opens the URL under `portfolio.url`. Its visible button uses `portfolio.label`.
+
+Choose the portrait under `photo.mode` in the same file.
+
+- `hybrid` reveals the original photograph through a 40 × 40 mosaic. Reduced motion shows the final photo immediately.
+- `photo` keeps the photograph visible throughout the animation.
+- `pixels` keeps the seven-shade mosaic.
+
+The renderer embeds the cropped photograph in the SVG. No external avatar request is needed to display the profile.
 
 ## Local preview
 
@@ -14,7 +22,7 @@ npm run preview
 
 Open [the preview](http://127.0.0.1:4173/). The light and dark sections show the same card images as the README. Press Ctrl+C to stop the server. To create a single offline file, run `node profile/preview.mjs --export preview.html`.
 
-After an edit, run `npm run render && npm test` and refresh the preview. A normal build runs fetch, render and tests. A missing token skips the fetch and leaves existing data intact. Without cached data, the three affected panels explicitly say **Sample data**. The sample calendar uses a fixed example year for repeatable builds.
+After an edit, run `npm run render && npm test` and refresh the preview. A normal build runs fetch, render and tests. A missing token skips the fetch and leaves existing data intact. Without cached data, the renderer preserves the six published metric images if they belong to the configured account and contain real data. If neither source is available, the three affected panels explicitly say **Sample data**. The sample calendar uses a fixed example year for repeatable builds.
 
 ## GitHub Actions
 

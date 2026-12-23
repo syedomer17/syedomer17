@@ -9,10 +9,16 @@
   "photo": {
     "path": "assets/omer.png",
     "source": "https://avatars.githubusercontent.com/u/185315657?v=4",
-    "crop": { "left": 54, "top": 0, "width": 356, "height": 356 },
+    "crop": {
+      "left": 54,
+      "top": 0,
+      "width": 356,
+      "height": 356
+    },
     "background": [202, 189, 174],
     "tolerance": 48,
-    "ignoreCells": [[0, 29, 5, 37]]
+    "ignoreCells": [[0, 29, 5, 37]],
+    "mode": "hybrid"
   },
   "about": [
     {
@@ -77,30 +83,34 @@
       "name": "AI-Powered Personal Trainer",
       "url": "https://github.com/syedomer17/Next.js-AI-fitness-App",
       "alternativeUrl": "https://github.com/syedomer17/AI-Powered-Personal-Trainer-MERN",
-      "description": "Get personalized workout recommendations and plan training sessions with AI.",
+      "description": "Generate a personalized workout plan with Gemini and get it by email.",
       "language": "TypeScript",
-      "tags": ["AI", "Next.js", "MongoDB"]
+      "tags": ["AI", "Next.js", "MongoDB"],
+      "symbol": "workout"
     },
     {
       "name": "GitHub Gist Search App",
       "url": "https://github.com/syedomer17/Next.js-gist-search",
-      "description": "Search and view public Gists. Sign in with GitHub OAuth to edit and manage your own.",
+      "description": "Search public Gists by username. Sign in with GitHub to create, edit or delete your own.",
       "language": "TypeScript",
-      "tags": ["GitHub API", "OAuth", "Next.js"]
+      "tags": ["GitHub API", "OAuth", "Next.js"],
+      "symbol": "snippet"
     },
     {
       "name": "AI-Powered Resume Builder",
       "url": "https://github.com/syedomer17/AI-powered-resume",
-      "description": "Build a resume with AI content suggestions and save your drafts behind a secure login.",
+      "description": "Build a resume step by step with AI writing suggestions and an ATS score.",
       "language": "TypeScript",
-      "tags": ["AI", "Resume", "Next.js"]
+      "tags": ["AI", "Resume", "Next.js"],
+      "symbol": "document"
     },
     {
       "name": "Nginx Config Generator",
       "url": "https://github.com/syedomer17/Next.js-nginx-config-generator",
-      "description": "Enter your domain and port to generate an Nginx configuration you can copy and use.",
+      "description": "Turn a domain and port into an Nginx server block. Copy it with one click.",
       "language": "TypeScript",
-      "tags": ["DevOps", "Nginx", "Automation"]
+      "tags": ["DevOps", "Nginx", "Automation"],
+      "symbol": "server"
     }
   ],
   "additionalProjects": [
@@ -131,10 +141,22 @@
     }
   ],
   "links": [
-    { "name": "Instagram", "url": "https://www.instagram.com/syedomer.me/" },
-    { "name": "GitHub", "url": "https://github.com/syedomer17" },
-    { "name": "LinkedIn", "url": "https://www.linkedin.com/in/syedomer17/" },
-    { "name": "Email", "url": "mailto:syedomerali2006@gmail.com" }
+    {
+      "name": "Instagram",
+      "url": "https://www.instagram.com/syedomer.me/"
+    },
+    {
+      "name": "GitHub",
+      "url": "https://github.com/syedomer17"
+    },
+    {
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/in/syedomer17/"
+    },
+    {
+      "name": "Email",
+      "url": "mailto:syedomerali2006@gmail.com"
+    }
   ],
   "cycleSeconds": 12,
   "themes": {
@@ -147,12 +169,16 @@
       "squares": ["#F1E2DD", "#F7C6BF", "#F08A80", "#E1141A", "#9A0B10"]
     },
     "dark": {
-      "portrait": ["#FFB6AE", "#FF817E", "#FF5A5E", "#F23638", "#E1141A", "#9A1218", "#5A0D12"],
+      "portrait": ["#240F13", "#56161C", "#922129", "#DC4548", "#FC7A72", "#FFB1A2", "#FFE0CE"],
       "card": "#140A0B",
       "border": "#2E1A1C",
       "text": "#FBF3EC",
       "secondary": "#A98F8B",
       "squares": ["#24100F", "#5A0D12", "#9A1218", "#E1141A", "#FF5A5E"]
     }
+  },
+  "portfolio": {
+    "label": "View portfolio",
+    "url": "https://portfolio-main-ten-puce.vercel.app/"
   }
 }

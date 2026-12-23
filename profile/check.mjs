@@ -13,18 +13,30 @@ assert.equal(files.length, 2 * count)
 assert.equal(doc.match(/<img width="(?:100|49|23)%" src="[^"]+" alt="[^"]+">/g)?.length, count)
 assert.equal(doc.match(/<picture>/g)?.length, count)
 assert.equal(doc.match(/prefers-color-scheme: (dark|light)/g)?.length, 2 * count)
-for (const item of [...config.projects, ...config.links])
+for (const item of [config.portfolio, ...config.projects, ...config.links])
   assert(doc.includes('<a href="' + esc(item.url) + '"><picture>'))
+assert(!/<picture>\s|\s<\/picture>|>\s+<img/.test(doc), 'Whitespace inside linked images')
+assert(doc.includes('href="' + esc(config.portfolio.url) + '"><picture><source'))
 for (const f of files) {
   assert(doc.includes('./profile/cards/' + f + '"'), f + ' is missing from README')
   const s = await read('cards/' + f)
   assert.deepEqual(XMLValidator.validate(s), true, f)
   assert(
-    !/<(?:script|image|foreignObject|a|animate|iframe)\b|\bon\w+=|@import|url\((?!data:font\/woff2;base64,)|\b(?:NaN|undefined|Infinity)\b/i.test(
+    !/<(?:script|foreignObject|a|animate|iframe)\b|\bon\w+=|@import|url\((?!data:font\/woff2;base64,|#frame\))|\b(?:NaN|undefined|Infinity)\b/i.test(
       s,
     ),
     f,
   )
+  const embedded = [...s.matchAll(/\bhref="data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"/g)]
+  const expected = f.startsWith('header-') && config.photo.mode !== 'pixels' ? 1 : 0
+  assert.equal(embedded.length, expected, f)
+  assert.equal((s.match(/\bhref\s*=/gi) ?? []).length, expected, f)
+  assert.equal((s.match(/<image\b/g) ?? []).length, expected, f)
+  for (const [, payload] of embedded) {
+    const metadata = await sharp(Buffer.from(payload, 'base64')).metadata()
+    assert.equal(metadata.format, 'jpeg')
+    assert(metadata.width >= 352 && metadata.height >= 352)
+  }
   for (const marker of [
     '<title>',
     '@keyframes',
