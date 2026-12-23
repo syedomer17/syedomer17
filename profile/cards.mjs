@@ -148,10 +148,95 @@ export function about({ heading, q, txt, anim, secondary, border, card }, config
   return out + rows.join('')
 }
 
-export function stack({ heading, q, txt, anim, text, border }, config) {
+export function experience(
+  { heading, txt, anim, q, text, secondary, card, border },
+  { experience, resume },
+) {
+  const button =
+    rect(946, 18, 300, 56, 12, q[3]) +
+    icon('download', 968, 31, 28, '#FFFFFF') +
+    txt(1012, 54, resume.label, squash(resume.label, 218, 22), '#FFFFFF')
+  const top = heading('briefcase', 'Professional experience') + button + line('M34 94H1246', border, 1.6)
+  const track = experience
+    .slice(1)
+    .map(
+      (_, i) =>
+        `<path d="M48 ${138 + i * 136}v136" pathLength="1" stroke="${q[2]}" stroke-width="3" stroke-dasharray="1" fill="none"${anim(2 + i * 5, 'draw', 5)}/>`,
+    )
+    .join('')
+  return (
+    top +
+    track +
+    experience
+      .map((job, i) => {
+        const y = 138 + i * 136
+        const details = wrap(job.summary, 89)
+        if (details.length > 2) throw Error('Shorten the experience summary for ' + job.company)
+        const roleX = 86 + job.company.length * 15.6
+        return group(
+          circle(48, y, 12, card) +
+            circle(48, y, 9, q[3]) +
+            circle(48, y, 4, i ? card : q[3]) +
+            txt(84, y + 8, job.company, 26, text) +
+            line(`M${roleX + 15} ${y - 13}v23`, q[2], 2) +
+            txt(roleX + 33, y + 7, job.role, squash(job.role, 900 - roleX, 22), text) +
+            txt(1244, y + 7, job.dates, 21, q[4], 'end') +
+            txt(1244, y + 44, job.mode, 19, secondary, 'end') +
+            details.map((s, j) => txt(84, y + 45 + j * 29, s, 19, secondary)).join(''),
+          anim(1 + 5 * i, 'rise', 4),
+        )
+      })
+      .join('')
+  )
+}
+
+// Machine learning is a discipline. Give it a full row below the tool logos.
+export const logoTiles = (config) => config.stack.filter((name) => name !== 'Machine Learning')
+export const stackHeight = (config) =>
+  Math.ceil(logoTiles(config).length / 8) * 153 + 106 + (config.stack.includes('Machine Learning') ? 98 : 0)
+
+function mlRow({ txt, anim, q, text, secondary, border }, config) {
+  if (!config.stack.includes('Machine Learning')) return ''
+  const y = stackHeight(config) - 120
+  const nodes = [
+    [65, 23],
+    [65, 51],
+    [90, 14],
+    [90, 37],
+    [90, 60],
+    [115, 37],
+  ]
+  let net = ''
+  for (const [a, b] of [
+    [0, 2],
+    [0, 3],
+    [0, 4],
+    [1, 2],
+    [1, 3],
+    [1, 4],
+    [2, 5],
+    [3, 5],
+    [4, 5],
+  ]) {
+    net += line(`M${nodes[a][0]} ${y + nodes[a][1]}L${nodes[b][0]} ${y + nodes[b][1]}`, q[2], 2)
+  }
+  net += nodes.map(([x, dy], i) => circle(x, y + dy, 5, i === 5 ? q[4] : q[3])).join('')
+  const topics = config.mlTopics.join('  /  ')
+  return group(
+    rect(34, y - 4, 1212, 84, 16, q[0], ` stroke="${border}" stroke-width="1.3"`) +
+      net +
+      txt(142, y + 46, 'Machine Learning', 25, text) +
+      txt(1218, y + 45, topics, squash(topics, 785, 21), secondary, 'end'),
+    anim(14, 'rise', 4),
+  )
+}
+
+export function stack(c, config) {
+  const { heading, q, txt, anim, text, border } = c
   return (
     heading('stack', 'Tech stack') +
-    config.stack
+    mlRow(c, config) +
+    logoTiles(config)
       .map((name, i) => {
         const x = 34 + (i % 8) * 153,
           y = 84 + Math.floor(i / 8) * 153

@@ -10,6 +10,12 @@ Choose the portrait under `photo.mode` in the same file.
 
 The renderer embeds the cropped photograph in the SVG. No external avatar request is needed to display the profile.
 
+## Experience and resume
+
+The experience card displays `experience` in array order. Keep the latest internship first. Use short descriptions that fit on two lines. The entire card opens the PDF under `profile/assets/` on the branch in `resume.branch`. To refresh the PDF, replace the file named by `resume.file`. The preview embeds that same PDF for offline downloads. Anyone who can see the repository or the preview can read the contact details in the PDF.
+
+The stack uses eight tiles per row. The Machine Learning entry has its own row and uses the topics under `mlTopics`.
+
 ## Local preview
 
 Use Node.js 24. From the project root, run

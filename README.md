@@ -7,6 +7,10 @@
 </p>
 
 <p align="center">
+<a href="https://github.com/syedomer17/syedomer17/raw/refs/heads/main/profile/assets/SyedOmerAli.pdf?download=1"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/experience-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/experience-light.svg"><img width="100%" src="./profile/cards/experience-light.svg" alt="Download resume (PDF). Professional experience. Code for India, Full Stack Product Developer Intern, Dec 2025 - May 2026. Built React and Next.js features, REST APIs and authentication flows. Improved page responsiveness by reducing unnecessary API calls and renders. Full Stack Academy, Intern, Aug 2025 - Nov 2025. Managed 5+ virtual machines and automated CI/CD pipelines with Jenkins. Improved deployment speed by 30%. Code for India, Intern, Oct 2024 - Apr 2025. Built and deployed three projects on DigitalOcean, including an AI personal trainer, a GitHub Gist search app and a Node.js MVC framework."></picture></a>
+</p>
+
+<p align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/projects-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/projects-light.svg"><img width="100%" src="./profile/cards/projects-light.svg" alt="Selected projects"></picture>
 </p>
 
@@ -19,7 +23,7 @@
 </p>
 
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/stack-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/stack-light.svg"><img width="100%" src="./profile/cards/stack-light.svg" alt="Tech stack. JavaScript, TypeScript, Python, Go, React, Next.js, Node.js, NestJS, Express.js, MongoDB, PostgreSQL, Tailwind CSS, Docker, Kubernetes, Terraform, AWS"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/stack-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/stack-light.svg"><img width="100%" src="./profile/cards/stack-light.svg" alt="Tech stack. JavaScript, TypeScript, Python, Go, React, Next.js, Node.js, NestJS, Express.js, Tailwind CSS, MongoDB, PostgreSQL, MySQL, Redis, Docker, AWS, Machine Learning"></picture>
 </p>
 
 <p align="center">

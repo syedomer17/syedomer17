@@ -48,18 +48,18 @@
     "Node.js",
     "NestJS",
     "Express.js",
+    "Tailwind CSS",
     "MongoDB",
     "PostgreSQL",
-    "Tailwind CSS",
+    "MySQL",
+    "Redis",
     "Docker",
-    "Kubernetes",
-    "Terraform",
-    "AWS"
+    "AWS",
+    "Machine Learning"
   ],
   "additionalTechnologies": [
     "FastAPI",
     "Prisma",
-    "MySQL",
     "Jenkins",
     "Nginx",
     "Git",
@@ -180,5 +180,34 @@
   "portfolio": {
     "label": "View portfolio",
     "url": "https://portfolio-main-ten-puce.vercel.app/"
-  }
+  },
+  "resume": {
+    "file": "SyedOmerAli.pdf",
+    "branch": "main",
+    "label": "Download resume"
+  },
+  "experience": [
+    {
+      "company": "Code for India",
+      "role": "Full Stack Product Developer Intern",
+      "dates": "Dec 2025 - May 2026",
+      "mode": "Hybrid",
+      "summary": "Built React and Next.js features, REST APIs and authentication flows. Improved page responsiveness by reducing unnecessary API calls and renders."
+    },
+    {
+      "company": "Full Stack Academy",
+      "role": "Intern",
+      "dates": "Aug 2025 - Nov 2025",
+      "mode": "Hybrid",
+      "summary": "Managed 5+ virtual machines and automated CI/CD pipelines with Jenkins. Improved deployment speed by 30%."
+    },
+    {
+      "company": "Code for India",
+      "role": "Intern",
+      "dates": "Oct 2024 - Apr 2025",
+      "mode": "In-office",
+      "summary": "Built and deployed three projects on DigitalOcean, including an AI personal trainer, a GitHub Gist search app and a Node.js MVC framework."
+    }
+  ],
+  "mlTopics": ["Regression", "Classification", "Hyperparameter tuning"]
 }

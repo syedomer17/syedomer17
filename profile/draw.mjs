@@ -35,6 +35,8 @@ export function wrap(str, n) {
 }
 
 const paths = {
+  briefcase: 'M3 7h18v14H3zM8 7V3h8v4M3 12q9 4 18 0M12 13v3',
+  download: 'M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5',
   workout: 'M2 12h2m4 0h8m4 0h2M4 7h4v10H4zM16 7h4v10h-4zM2 9v6M22 9v6',
   snippet: 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18',
   document: 'M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h5',

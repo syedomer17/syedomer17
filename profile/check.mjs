@@ -1,3 +1,4 @@
+import { resumeUrl, resumeBytes } from './resume.mjs'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { XMLValidator } from 'fast-xml-parser'
@@ -8,7 +9,16 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 const config = JSON.parse(await read('config.json'))
 const doc = await read('../README.md')
 const files = (await readdir(new URL('cards/', import.meta.url))).filter((f) => f.endsWith('.svg'))
-const count = 8 + config.projects.length + config.links.length
+await resumeBytes(config)
+assert.equal(new Set(config.stack).size, config.stack.length, 'Duplicate tech stack entries')
+assert(
+  doc.includes(
+    '<a href="' +
+      resumeUrl(config) +
+      '"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/experience-dark.svg">',
+  ),
+)
+const count = 9 + config.projects.length + config.links.length
 assert.equal(files.length, 2 * count)
 assert.equal(doc.match(/<img width="(?:100|49|23)%" src="[^"]+" alt="[^"]+">/g)?.length, count)
 assert.equal(doc.match(/<picture>/g)?.length, count)
@@ -21,6 +31,15 @@ for (const f of files) {
   assert(doc.includes('./profile/cards/' + f + '"'), f + ' is missing from README')
   const s = await read('cards/' + f)
   assert.deepEqual(XMLValidator.validate(s), true, f)
+  if (f.startsWith('experience-')) {
+    assert(s.includes('>' + esc(config.resume.label) + '</text>'))
+    for (const job of config.experience) {
+      for (const label of [job.company, job.dates, job.role, job.mode])
+        assert(s.includes('>' + esc(label) + '</text>'), label)
+    }
+  }
+  if (f.startsWith('stack-'))
+    for (const label of config.stack) assert(s.includes('>' + esc(label) + '</text>'), label)
   assert(
     !/<(?:script|foreignObject|a|animate|iframe)\b|\bon\w+=|@import|url\((?!data:font\/woff2;base64,|#frame\))|\b(?:NaN|undefined|Infinity)\b/i.test(
       s,

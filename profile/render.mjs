@@ -1,3 +1,4 @@
+import { resumeUrl, resumeBytes } from './resume.mjs'
 import { mkdir, readFile, writeFile, readdir, unlink } from 'node:fs/promises'
 import { canvas, esc, portrait } from './draw.mjs'
 import * as cards from './cards.mjs'
@@ -32,6 +33,7 @@ try {
   if (e.code !== 'ENOENT') throw e
   data = (await hasPublishedCards()) ? { published: true } : sample()
 }
+await resumeBytes(config)
 const photo = await portrait(config.photo)
 const note = data.sample ? 'Sample data. ' : ''
 const rows = [
@@ -54,6 +56,19 @@ const rows = [
   ],
   [
     [
+      'experience',
+      124 + 136 * config.experience.length,
+      config.resume.label +
+        ' (PDF). Professional experience. ' +
+        config.experience
+          .map((j) => j.company + ', ' + j.role + ', ' + j.dates + '. ' + j.summary)
+          .join(' '),
+      (c) => cards.experience(c, config),
+      resumeUrl(config),
+    ],
+  ],
+  [
+    [
       'projects',
       88,
       'Selected projects',
@@ -71,14 +86,7 @@ const rows = [
         item.url,
       ]),
   ),
-  [
-    [
-      'stack',
-      Math.ceil(stack.length / 8) * 153 + 106,
-      'Tech stack. ' + stack.join(', '),
-      (c) => cards.stack(c, config),
-    ],
-  ],
+  [['stack', cards.stackHeight(config), 'Tech stack. ' + stack.join(', '), (c) => cards.stack(c, config)]],
   [
     [
       'stats',

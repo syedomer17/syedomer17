@@ -1,10 +1,16 @@
+import { resumeUrl, resumeBytes } from './resume.mjs'
 import { createServer } from 'node:http'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8')
 async function preview() {
-  const source = await read('README.md')
+  const config = JSON.parse(await read('profile/config.json'))
+  const pdf = (await resumeBytes(config)).toString('base64')
+  const source = (await read('README.md')).replace(
+    'href="' + resumeUrl(config) + '"',
+    'download="' + config.resume.file + '" href="data:application/pdf;base64,' + pdf + '"',
+  )
   const sections = []
   for (const theme of ['light', 'dark']) {
     let html = source.replace(/<source [^>]*>/g, '').replaceAll('-light.svg', '-' + theme + '.svg')
