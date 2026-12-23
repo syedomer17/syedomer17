@@ -1,0 +1,24 @@
+{
+  "name": "syedomer17-profile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "fetch": "node profile/fetch.mjs",
+    "render": "node profile/render.mjs",
+    "check": "node profile/check.mjs",
+    "test": "node --test profile/*.test.mjs && npm run check",
+    "build": "npm run fetch && npm run render && npm test",
+    "preview": "node profile/preview.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "fast-xml-parser": "5.12.1",
+    "sharp": "0.35.6",
+    "simple-icons": "16.41.0",
+    "subset-font": "2.10.0"
+  }
+}

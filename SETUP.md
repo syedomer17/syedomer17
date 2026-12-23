@@ -1,21 +1,29 @@
-# V3 — Professional profile
+# Syed Omer Ali · GitHub profile
 
-This version deliberately drops the fake-terminal/AI-dashboard aesthetic.
+Edit `profile/config.json` for the public profile. The first project list and stack render in order. The additional lists stay in the config for future swaps. Each project and social link has its own clickable image. The header supports uppercase Latin letters.
 
-Design:
-- minimal editorial layout
-- restrained GitHub-style palette
-- no gradients
-- no ASCII art
-- no badge wall
-- no unnecessary animation
-- live public GitHub metrics
-- automatic dark/light theme
+## Local preview
 
-Copy this folder into `syedomer17/syedomer17`, commit, and push.
+Use Node.js 24. From the project root, run
 
-Then run:
-Actions → Refresh profile metrics → Run workflow
+```sh
+npm ci
+npm run build
+npm run preview
+```
 
-If the workflow cannot push:
-Settings → Actions → General → Workflow permissions → Read and write permissions.
+Open [the preview](http://127.0.0.1:4173/). The light and dark sections show the same card images as the README. Press Ctrl+C to stop the server. To create a single offline file, run `node profile/preview.mjs --export preview.html`.
+
+After an edit, run `npm run render && npm test` and refresh the preview. A normal build runs fetch, render and tests. A missing token skips the fetch and leaves existing data intact. Without cached data, the three affected panels explicitly say **Sample data**. The sample calendar uses a fixed example year for repeatable builds.
+
+## GitHub Actions
+
+The workflow runs on profile source changes, at 03:17 UTC daily (08:47 IST), or from **Actions → Profile cards → Run workflow**. Its built-in token needs write access to repository contents. The workflow stages only README.md and the generated cards. A failed request stops the job before it can replace live data with examples.
+
+For an optional local live build, supply `GITHUB_TOKEN` through your environment. Never place it in the config. GraphQL results stay in the ignored `profile/data/github.json` file. The script requests public owner repositories, including all result pages. GitHub determines which contributions are visible to the token.
+
+- Activity covers 365 calendar dates through the current UTC date. PRs and issues are GitHub contribution counts. A current streak ends on the last calendar date. The longest streak is within this window.
+- Stars are received across owned public repositories. The public repository count includes forks. Languages use bytes in original public repositories and round to 100 whole cells. Small languages may round to zero. Follower count is fetched but is not a tower.
+- About hashes identify the message text. These are biographical entries, separate from repository commits. The dates are editable labels.
+- The portrait uses the bundled GitHub avatar. Crop coordinates are in source pixels. The background mask, ignored cell rectangles and seven shades per theme are configurable. Each rectangle uses inclusive grid coordinates [left, top, right, bottom].
+- The pinned Fontsource package supplies JetBrains Mono. Its OFL license is under `profile/assets`. Each SVG embeds a WOFF2 subset. The logo paths are from Simple Icons, with line drawings for missing icons.

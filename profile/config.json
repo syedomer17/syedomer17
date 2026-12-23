@@ -1,0 +1,158 @@
+{
+  "username": "syedomer17",
+  "name": "Syed Omer Ali",
+  "header": "OMER",
+  "role": "Full-Stack Product Developer, DevOps Engineer & System Designer",
+  "bio": "Building scalable web applications, AI-powered products and cloud infrastructure.",
+  "location": "Hyderabad, India",
+  "sweep": "#FFBBB1",
+  "photo": {
+    "path": "assets/omer.png",
+    "source": "https://avatars.githubusercontent.com/u/185315657?v=4",
+    "crop": { "left": 54, "top": 0, "width": 356, "height": 356 },
+    "background": [202, 189, 174],
+    "tolerance": 48,
+    "ignoreCells": [[0, 29, 5, 37]]
+  },
+  "about": [
+    {
+      "date": "Present",
+      "message": "Building AI-powered applications, full-stack products and scalable backend systems."
+    },
+    {
+      "date": "Ongoing",
+      "message": "Learning Machine Learning, Deep Learning, MLOps, Kubernetes, Terraform, cloud infrastructure and system design."
+    },
+    {
+      "date": "Earlier",
+      "message": "Developed and deployed full-stack applications using Next.js, React, Node.js, MongoDB, AWS and DigitalOcean."
+    },
+    {
+      "date": "2024",
+      "message": "Started building software projects and developing full-stack engineering skills in 2024."
+    }
+  ],
+  "stack": [
+    "JavaScript",
+    "TypeScript",
+    "Python",
+    "Go",
+    "React",
+    "Next.js",
+    "Node.js",
+    "NestJS",
+    "Express.js",
+    "MongoDB",
+    "PostgreSQL",
+    "Tailwind CSS",
+    "Docker",
+    "Kubernetes",
+    "Terraform",
+    "AWS"
+  ],
+  "additionalTechnologies": [
+    "FastAPI",
+    "Prisma",
+    "MySQL",
+    "Jenkins",
+    "Nginx",
+    "Git",
+    "GitHub Actions",
+    "Linux",
+    "Bash",
+    "Google Cloud Platform",
+    "DigitalOcean",
+    "HTML",
+    "CSS",
+    "Shadcn UI",
+    "Framer Motion",
+    "Postman",
+    "Selenium",
+    "Razorpay",
+    "Stripe",
+    "PayPal"
+  ],
+  "projects": [
+    {
+      "name": "AI-Powered Personal Trainer",
+      "url": "https://github.com/syedomer17/Next.js-AI-fitness-App",
+      "alternativeUrl": "https://github.com/syedomer17/AI-Powered-Personal-Trainer-MERN",
+      "description": "Get personalized workout recommendations and plan training sessions with AI.",
+      "language": "TypeScript",
+      "tags": ["AI", "Next.js", "MongoDB"]
+    },
+    {
+      "name": "GitHub Gist Search App",
+      "url": "https://github.com/syedomer17/Next.js-gist-search",
+      "description": "Search and view public Gists. Sign in with GitHub OAuth to edit and manage your own.",
+      "language": "TypeScript",
+      "tags": ["GitHub API", "OAuth", "Next.js"]
+    },
+    {
+      "name": "AI-Powered Resume Builder",
+      "url": "https://github.com/syedomer17/AI-powered-resume",
+      "description": "Build a resume with AI content suggestions and save your drafts behind a secure login.",
+      "language": "TypeScript",
+      "tags": ["AI", "Resume", "Next.js"]
+    },
+    {
+      "name": "Nginx Config Generator",
+      "url": "https://github.com/syedomer17/Next.js-nginx-config-generator",
+      "description": "Enter your domain and port to generate an Nginx configuration you can copy and use.",
+      "language": "TypeScript",
+      "tags": ["DevOps", "Nginx", "Automation"]
+    }
+  ],
+  "additionalProjects": [
+    {
+      "name": "Student Tracker",
+      "url": "https://github.com/syedomer17/student-tracker-app",
+      "description": "Track student performance and attendance with skill graphs, weakness detection and analytics."
+    },
+    {
+      "name": "Website Health Monitor",
+      "url": "https://github.com/syedomer17/Website-Health-Monitor",
+      "description": "Monitor website availability and performance."
+    },
+    {
+      "name": "AI-Powered Flight & Airport Discovery and Tracking System",
+      "url": "https://github.com/syedomer17/FlyWise",
+      "description": "Discover and track flights and airports using AI and geospatial technologies."
+    },
+    {
+      "name": "Expense Tracker",
+      "url": "https://github.com/syedomer17/Expense-Tracker-App",
+      "tags": ["React", "Node.js", "Express", "MongoDB"]
+    },
+    {
+      "name": "Urgent Blood Donation Platform",
+      "url": "https://github.com/syedomer17/Urgent-blood-app",
+      "tags": ["React", "TypeScript", "Node.js", "MongoDB"]
+    }
+  ],
+  "links": [
+    { "name": "Instagram", "url": "https://www.instagram.com/syedomer.me/" },
+    { "name": "GitHub", "url": "https://github.com/syedomer17" },
+    { "name": "LinkedIn", "url": "https://www.linkedin.com/in/syedomer17/" },
+    { "name": "Email", "url": "mailto:syedomerali2006@gmail.com" }
+  ],
+  "cycleSeconds": 12,
+  "themes": {
+    "light": {
+      "portrait": ["#1E0B0C", "#580C10", "#9A0B10", "#C6171C", "#E64645", "#F08A80", "#F7C6BF"],
+      "card": "#FBF3EC",
+      "border": "#EAD3CC",
+      "text": "#1E0B0C",
+      "secondary": "#7A5E5A",
+      "squares": ["#F1E2DD", "#F7C6BF", "#F08A80", "#E1141A", "#9A0B10"]
+    },
+    "dark": {
+      "portrait": ["#FFB6AE", "#FF817E", "#FF5A5E", "#F23638", "#E1141A", "#9A1218", "#5A0D12"],
+      "card": "#140A0B",
+      "border": "#2E1A1C",
+      "text": "#FBF3EC",
+      "secondary": "#A98F8B",
+      "squares": ["#24100F", "#5A0D12", "#9A1218", "#E1141A", "#FF5A5E"]
+    }
+  }
+}
