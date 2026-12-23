@@ -26,11 +26,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./profile/cards/stats-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./profile/cards/stats-light.svg">
-  <img width="49%" src="./profile/cards/stats-light.svg" alt="Sample data. GitHub stats. Commits, pull requests and issues in the last year, public stars and repositories.">
+  <img width="49%" src="./profile/cards/stats-light.svg" alt="GitHub stats. Commits, pull requests and issues in the last year, public stars and repositories.">
 </picture> <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./profile/cards/languages-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./profile/cards/languages-light.svg">
-  <img width="49%" src="./profile/cards/languages-light.svg" alt="Sample data. Language breakdown by size across original public repositories.">
+  <img width="49%" src="./profile/cards/languages-light.svg" alt="Language breakdown by size across original public repositories.">
 </picture>
 </p>
 
@@ -38,7 +38,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./profile/cards/streak-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./profile/cards/streak-light.svg">
-  <img width="100%" src="./profile/cards/streak-light.svg" alt="Sample data. GitHub contribution calendar for the past 365 days, total contributions, current streak and longest streak.">
+  <img width="100%" src="./profile/cards/streak-light.svg" alt="GitHub contribution calendar for the past 365 days, total contributions, current streak and longest streak.">
 </picture>
 </p>
 
