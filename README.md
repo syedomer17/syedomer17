@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/streak-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/streak-light.svg"><img width="100%" src="./profile/cards/streak-light.svg" alt="GitHub contribution calendar for the past 365 days, total contributions, current streak and longest streak."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/streak-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/streak-light.svg"><img width="100%" src="./profile/cards/streak-light.svg" alt="GitHub contributions over the last 365 days, all-time total, current streak and all-time longest streak."></picture>
 </p>
 
 <p align="center">

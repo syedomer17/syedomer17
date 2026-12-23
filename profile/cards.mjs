@@ -310,14 +310,16 @@ export function languages({ heading, txt, anim, q, secondary, text }, data) {
 }
 
 export function streak({ heading, txt, anim, q, secondary, text, border }, data) {
-  const { days } = data
-  const { longest, current, total } = streaks(days)
+  const days = data.days.slice(-365)
+  const { longest, current, total } = streaks(data.days)
+  const first = data.days.find((d) => d.count > 0)
+  const since = first ? date(first.date) + ' - Present' : 'No contributions yet'
   const offset = new Date(days[0].date).getUTCDay()
   const peak = Math.max(1, ...days.map((d) => d.count))
-  const longestDates = new Set(longest.map((d) => d.date))
+  const longestDates = new Set(longest.filter((d) => d.date >= days[0].date).map((d) => d.date))
   let out =
     heading('streak', 'Contribution calendar') +
-    (data.sample ? txt(850, 54, 'Sample data', 18, q[4], 'end') : '')
+    txt(850, 54, data.sample ? 'Sample data' : 'Last 365 days', 18, data.sample ? q[4] : secondary, 'end')
   let lastMonth = -5,
     step = 0
   for (const [i, d] of days.entries()) {
@@ -344,12 +346,20 @@ export function streak({ heading, txt, anim, q, secondary, text, border }, data)
         12.6,
         3,
         q[4],
-        ` stroke="${text}" stroke-width="1"` + anim(10 + (step++ * 12) / longest.length),
+        ` stroke="${text}" stroke-width="1"` + anim(10 + (step++ * 12) / longestDates.size),
       )
   }
   out +=
-    square(35, 255, 14, 3, q[4], ` stroke="${text}"`) +
-    txt(60, 268, 'Longest streak', 17, secondary) +
+    (longestDates.size
+      ? square(35, 255, 14, 3, q[4], ` stroke="${text}"`) +
+        txt(
+          60,
+          268,
+          longestDates.size === longest.length ? 'Longest streak' : 'Longest streak (visible days)',
+          17,
+          secondary,
+        )
+      : txt(35, 268, date(days[0].date) + ' - ' + date(days.at(-1).date), 17, secondary)) +
     txt(655, 268, 'Less', 17, secondary, 'end') +
     repeat(5, (i) => square(668 + i * 26, 252, 19, 4, q[i])) +
     txt(808, 268, 'More', 17, secondary)
@@ -363,7 +373,7 @@ export function streak({ heading, txt, anim, q, secondary, text, border }, data)
           date(ds.at(-1).date)
         : 'No active days'
   const entries = [
-    ['Total', fmt(total), range(days)],
+    ['All-time total', fmt(total), since],
     ['Current streak', current.length + 'd', range(current)],
     ['Longest streak', longest.length + 'd', range(longest)],
   ]
@@ -374,7 +384,7 @@ export function streak({ heading, txt, anim, q, secondary, text, border }, data)
         const y = 58 + i * 87
         return group(
           txt(918, y, label, 20) +
-            txt(1244, y, v, 25, q[4], 'end') +
+            txt(1244, y, v, squash(v, 140, 25), q[4], 'end') +
             txt(918, y + 30, dates, 17, secondary),
           anim(5 + i * 4, 'rise'),
         )

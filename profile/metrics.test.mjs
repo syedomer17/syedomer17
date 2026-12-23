@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dayMS, iso, percentages, sample, streaks, yearWindow } from './metrics.mjs'
-import { collect } from './fetch.mjs'
+import { collect, collectCalendar } from './fetch.mjs'
 
 test('streaks cross New Year, reset after gaps, and handle zero days', () => {
   const days = [2, 0, 1, 3, 2, 0, 4, 1].map((count, i) => ({
@@ -42,8 +42,10 @@ test('GraphQL pagination covers owned public repos and all language pages, exclu
     if (q.includes('query Profile'))
       return {
         user: {
+          createdAt: '2025-01-01T12:13:14Z',
           followers: { totalCount: 5 },
           contributionsCollection: {
+            contributionYears: [2025],
             totalCommitContributions: 9,
             totalPullRequestContributions: 3,
             totalIssueContributions: 2,
@@ -78,4 +80,78 @@ test('GraphQL pagination covers owned public repos and all language pages, exclu
   assert.deepEqual(data.days, days)
   assert.deepEqual([data.commits, data.prs, data.issues], [9, 3, 2])
   await assert.rejects(collect('test', request, Date.parse('2026-12-30')), /Incomplete/)
+})
+
+function calendarPage({ from, to }, value = () => 1) {
+  const start = Date.parse(from)
+  const n = Math.floor((Date.parse(to) - start) / dayMS) + 1
+  // Include adjacent padding dates as a guard against double counting.
+  const contributionDays = Array.from({ length: n + 2 }, (_, i) => {
+    const date = iso(start + (i - 1) * dayMS)
+    return { date, contributionCount: value(date) }
+  })
+  return { contributionCalendar: { weeks: [{ contributionDays }] } }
+}
+test('lifetime contributions and streaks span multiple windows and include leap day once', async () => {
+  const window = yearWindow(Date.parse('2026-01-02'))
+  const count = (d) => (d === '2024-02-29' ? 4 : 1)
+  const user = {
+    createdAt: '2024-01-01T02:00:00Z',
+    contributionsCollection: {
+      contributionYears: [2026, 2025, 2024],
+      ...calendarPage(window, count),
+    },
+  }
+  const requests = []
+  const result = await collectCalendar('test', user, window, async (q, args) => {
+    assert.match(q, /query History/)
+    requests.push(args)
+    return { user: { contributionsCollection: calendarPage(args, count) } }
+  })
+  assert.equal(requests.length, 2)
+  assert.equal(result.historyFrom, '2024-01-01')
+  assert.equal(result.days.length, 733)
+  assert.equal(new Set(result.days.map((d) => d.date)).size, 733)
+  assert.equal(result.days.at(-1).date, '2026-01-02')
+  const metrics = streaks(result.days)
+  assert.equal(metrics.total, 736)
+  assert.equal(metrics.longest.length, 733)
+  assert.equal(metrics.current.length, 733)
+  assert.equal(streaks(result.days.slice(-365)).total, 365)
+})
+test('history rejects a missing date, duplicate date or missing count', async () => {
+  const window = yearWindow(Date.parse('2025-06-01'))
+  const user = {
+    createdAt: '2024-01-01T12:00:00Z',
+    contributionsCollection: {
+      contributionYears: [2025, 2024],
+      ...calendarPage(window),
+    },
+  }
+  for (const damage of [
+    (d) => d.splice(3, 1),
+    (d) => (d[3] = d[2]),
+    (d) => (d[3].contributionCount = null),
+  ]) {
+    await assert.rejects(
+      collectCalendar('test', user, window, async (q, args) => {
+        const contributionsCollection = calendarPage(args)
+        damage(contributionsCollection.contributionCalendar.weeks[0].contributionDays)
+        return { user: { contributionsCollection } }
+      }),
+      /Incomplete/,
+    )
+  }
+})
+test('new accounts and empty calendars do not require extra pages', async () => {
+  const window = yearWindow(Date.parse('2026-07-12'))
+  const user = {
+    createdAt: '2026-07-10T05:45:00Z',
+    contributionsCollection: {
+      contributionYears: [],
+      ...calendarPage(window, () => 0),
+    },
+  }
+  const data = await collectCalendar('test', user, window, () => assert.fail('unnecessary query'))
+  assert.deepEqual(streaks(data.days), { total: 0, longest: [], current: [] })
 })

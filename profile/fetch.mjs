@@ -1,15 +1,24 @@
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { yearWindow, dayMS } from './metrics.mjs'
+import { yearWindow, dayMS, iso } from './metrics.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const languageFields = `edges {size node {name}} pageInfo {hasNextPage endCursor}`
 const overview = `query Profile($login:String!, $from:DateTime!, $to:DateTime!) {
   user(login:$login) {
+    createdAt
     followers {totalCount}
     contributionsCollection(from:$from, to:$to) {
+      contributionYears
       totalCommitContributions totalPullRequestContributions totalIssueContributions
+      contributionCalendar { weeks { contributionDays { date contributionCount } } }
+    }
+  }
+}`
+const history = `query History($login:String!, $from:DateTime!, $to:DateTime!) {
+  user(login:$login) {
+    contributionsCollection(from:$from, to:$to) {
       contributionCalendar { weeks { contributionDays { date contributionCount } } }
     }
   }
@@ -45,20 +54,51 @@ async function graphql(query, variables) {
   return data
 }
 
+// A weekly calendar may have padding outside the requested inclusive dates.
+// Reject missing or repeated dates instead of publishing a partial lifetime total.
+function readDays(collection, window) {
+  const start = Date.parse(window.from)
+  const end = Date.parse(window.to)
+  const expected = Math.floor((end - start) / dayMS) + 1
+  const days = collection.contributionCalendar.weeks
+    .flatMap((w) => w.contributionDays)
+    .filter((d) => d.date >= window.from.slice(0, 10) && d.date <= window.to.slice(0, 10))
+    .map((d) => ({ date: d.date, count: d.contributionCount }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+  if (
+    days.length !== expected ||
+    days.some((d, i) => d.date !== iso(start + i * dayMS) || !Number.isSafeInteger(d.count) || d.count < 0)
+  )
+    throw Error('Incomplete GitHub contribution calendar. Keeping the last successful render.')
+  return days
+}
+
+export async function collectCalendar(login, user, window, request) {
+  const recent = user.contributionsCollection
+  const chunks = [readDays(recent, window)]
+  const firstYear = Math.min(new Date(user.createdAt).getUTCFullYear(), ...recent.contributionYears)
+  if (!Number.isInteger(firstYear) || firstYear < 1) throw Error('Invalid contribution history start')
+  const firstDate = Date.UTC(firstYear, 0, 1)
+  // The overview already includes the latest 365 days. Walk backwards in
+  // disjoint UTC windows so leap days and year boundaries count exactly once.
+  let until = Date.parse(window.from)
+  while (until > firstDate) {
+    const start = Math.max(firstDate, until - 365 * dayMS)
+    const range = { from: iso(start) + 'T00:00:00Z', to: iso(until - dayMS) + 'T23:59:59Z' }
+    const page = await request(history, { login, ...range })
+    chunks.push(readDays(page.user.contributionsCollection, range))
+    until = start
+  }
+  const days = chunks.reverse().flat()
+  return { historyFrom: days[0].date, days }
+}
+
 export async function collect(login, request = graphql, now = Date.now()) {
   const window = yearWindow(now)
   const { user } = await request(overview, { login, ...window })
   if (!user) throw Error('No GitHub user found for ' + login)
   const c = user.contributionsCollection
-  const days = c.contributionCalendar.weeks
-    .flatMap((w) => w.contributionDays)
-    .filter((d) => d.date >= window.from.slice(0, 10) && d.date <= window.to.slice(0, 10))
-    .map((d) => ({ date: d.date, count: d.contributionCount }))
-  if (
-    days.length !== 365 ||
-    days.some((d, i) => Date.parse(d.date) !== Date.parse(window.from) + i * dayMS)
-  )
-    throw Error('Incomplete GitHub contribution calendar. Keeping the last successful render.')
+  const { days, historyFrom } = await collectCalendar(login, user, window, request)
   let after = null,
     stars = 0,
     repos = 0
@@ -83,6 +123,7 @@ export async function collect(login, request = graphql, now = Date.now()) {
   return {
     login,
     window,
+    historyFrom,
     days,
     commits: c.totalCommitContributions,
     prs: c.totalPullRequestContributions,

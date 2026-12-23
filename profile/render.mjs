@@ -33,6 +33,11 @@ try {
   if (e.code !== 'ENOENT') throw e
   data = (await hasPublishedCards()) ? { published: true } : sample()
 }
+// Pre-upgrade caches only contain a year. Never relabel them as lifetime data.
+if (!data.published && !data.sample && !data.historyFrom) {
+  console.log('Ignoring legacy annual cache. Fetch again for lifetime metrics.')
+  data = (await hasPublishedCards()) ? { published: true } : sample()
+}
 await resumeBytes(config)
 const photo = await portrait(config.photo)
 const note = data.sample ? 'Sample data. ' : ''
@@ -107,7 +112,7 @@ const rows = [
       'streak',
       306,
       note +
-        'GitHub contribution calendar for the past 365 days, total contributions, current streak and longest streak.',
+        'GitHub contributions over the last 365 days, all-time total, current streak and all-time longest streak.',
       (c) => cards.streak(c, data),
     ],
   ],
