@@ -40,8 +40,8 @@ const date = (s, year = true) =>
     timeZone: 'UTC',
   })
 
-// Sweep a translucent mosaic over the sharp, fixed portrait. Small groups of
-// adjacent diagonals share a single animation and disappear at rest.
+// The diagonal bands share opacity animations. This avoids 1,600 separate
+// compositor animations while preserving the original 40-by-40 pattern.
 function avatar({ q, anim }, config, { pixels, jpeg }, dark) {
   const mode = config.photo.mode ?? 'hybrid'
   if (!['photo', 'hybrid', 'pixels'].includes(mode))
@@ -49,30 +49,22 @@ function avatar({ q, anim }, config, { pixels, jpeg }, dark) {
   const ink = config.themes[dark ? 'dark' : 'light'].portrait
   const clip =
     '<defs><clipPath id="frame"><path d="M66 40H354V48H366V60H378V72H386V348H378V360H366V372H354V380H66V372H54V360H42V348H34V72H42V60H54V48H66Z"/></clipPath></defs>'
-  const bands = Array(20).fill('')
+  const bands = Array(79).fill('')
   if (mode !== 'photo') {
     for (const [i, tone] of pixels.entries()) {
       const x = i % 40,
         y = Math.floor(i / 40)
-      bands[Math.floor((x + y) / 4)] += square((340 + 88 * x) / 10, (340 + 88 * y) / 10, 8, 1.6, tone < 0 ? q[0] : ink[tone])
+      bands[x + y] += square((340 + 88 * x) / 10, (340 + 88 * y) / 10, 8, 1.6, tone < 0 ? q[0] : ink[tone])
     }
   }
-  const tiles = bands
-    .map((cells, i) => {
-      if (!cells) return ''
-      const attrs =
-        mode === 'hybrid'
-          ? ' opacity="0"' + anim(i * 0.48, 'mosaic', 4)
-          : anim(i * 0.48, 'reveal', 4)
-      return group(cells, attrs)
-    })
-    .join('')
+  const tiles =
+    mode === 'photo' ? '' : bands.map((cells, i) => group(cells, anim(i * 0.095, 'reveal', 2))).join('')
   const image =
     mode === 'pixels'
       ? ''
-      : `<image x="34" y="34" width="352" height="352" href="data:image/jpeg;base64,${jpeg}"/>`
+      : `<image x="34" y="34" width="352" height="352" href="data:image/jpeg;base64,${jpeg}"${mode === 'hybrid' ? anim(8, 'reveal', 5) : ''}/>`
   const corners = 'M30 72V36H66M354 36H390V72M390 348V384H354M66 384H30V348'
-  return clip + group(image + tiles, ' clip-path="url(#frame)"') + line(corners, q[3], 4)
+  return clip + group(tiles + image, ' clip-path="url(#frame)"') + line(corners, q[3], 4)
 }
 
 export function header(c, config, photo, dark) {
@@ -100,12 +92,12 @@ export function header(c, config, photo, dark) {
       square(+X.toFixed(2), +Y.toFixed(2), +(step * 0.84).toFixed(2), 4, color, attr)
     seed = (seed * 16807) % 2147483647
     const value = seed / 2147483647
-    const base = px(q[value < 0.84 ? 0 : value < 0.985 || letter ? 1 : 2])
+    const base = px(q[value < 0.81 ? 0 : value < 0.985 ? 1 : 2], anim(x * 0.09 + y * 0.08))
     if (!lit) return base
     return (
       base +
-      px(q[3], anim(1 + col * 0.46 + y * 0.09, 'letter', 4)) +
-      px(config.sweep, ' opacity="0"' + anim(8 + col * 0.46, 'glow', 4))
+      px(q[3], anim(4 + col * 0.41 + y * 0.09)) +
+      px(config.sweep, ' opacity="0"' + anim(15 + col * 0.32, 'glow', 5))
     )
   })
   const [first, ...rest] = config.role.split(', ')
@@ -115,7 +107,7 @@ export function header(c, config, photo, dark) {
       txt(438, 363, role[1], squash(role[1], 500, 24)) +
       icon('pin', 437, 378, 23, q[3]) +
       txt(470, 397, config.location, 21, secondary),
-    anim(1, 'rise'),
+    anim(8, 'rise'),
   )
   const label = config.portfolio.label
   // GitHub links the entire picture. This gives visitors a visible destination.
@@ -436,7 +428,7 @@ export function project({ txt, anim, q, text, secondary, border }, item) {
         pos += w + 9
         return group(
           rect(x, 239, w, 37, 9, q[0]) + txt(x + w / 2, 264, tag, 17, text, 'middle'),
-          anim(7 + i * 2, 'rise'),
+          anim(7 + i * 2),
         )
       })
       .join('')
@@ -446,7 +438,7 @@ export function project({ txt, anim, q, text, secondary, border }, item) {
 export function button({ txt, anim, q, text }, item) {
   return group(
     icon(item.name, 26, 28, 34, text) + txt(76, 53, item.name, 23) + icon('arrow', 242, 30, 27, q[4]),
-    anim(1, 'rise', 5),
+    anim(1, 'flip', 5),
   )
 }
 

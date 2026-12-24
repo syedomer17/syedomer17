@@ -1,4 +1,3 @@
-import { anim, motionCSS } from './motion.mjs'
 import { readFile } from 'node:fs/promises'
 import * as logos from 'simple-icons'
 import subsetFont from 'subset-font'
@@ -67,12 +66,53 @@ export function icon(name, x, y, size, fill) {
   return group(shape, ` transform="translate(${x} ${y}) scale(${size / 24})"`)
 }
 
+// Quantize timings so thousands of squares share a small set of keyframes.
+// Every element clears together, even when it starts late in the build.
+const effects = {
+  pop: [
+    'opacity:0;transform:scale(.12)',
+    'opacity:1;transform:scale(1.15)',
+    'opacity:1;transform:scale(1)',
+  ],
+  flip: [
+    'opacity:0;transform:scaleX(0)',
+    'opacity:1;transform:scaleX(1.05)',
+    'opacity:1;transform:scaleX(1)',
+  ],
+  drop: [
+    'opacity:0;transform:translateY(-35px)',
+    'opacity:1;transform:translateY(2px)',
+    'opacity:1;transform:translateY(0)',
+  ],
+  rise: [
+    'opacity:0;transform:translateY(7px)',
+    'opacity:1;transform:translateY(-.5px)',
+    'opacity:1;transform:translateY(0)',
+  ],
+  draw: ['stroke-dashoffset:1', 'stroke-dashoffset:.1', 'stroke-dashoffset:0'],
+  reveal: ['opacity:0', 'opacity:.92', 'opacity:1'],
+  glow: ['opacity:0', 'opacity:.85', 'opacity:0'],
+}
 export function canvas(theme, w, h, title, cycle) {
   const { card, border, text, secondary, squares: q } = theme
-  const glyphs = new Set()
+  const glyphs = new Set(),
+    rules = new Map()
   function txt(x, y, str, size = 22, fill = text, anchor = 'start', attrs = '') {
     for (const c of String(str)) glyphs.add(c)
     return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}"${attrs}>${esc(str)}</text>`
+  }
+  function anim(start = 0, kind = 'pop', duration = 3) {
+    const at = Math.round(start * 4) / 4,
+      end = at + duration
+    const id = kind + at * 4 + 'd' + duration * 4
+    if (!rules.has(id)) {
+      const [a, b, c] = effects[kind]
+      rules.set(
+        id,
+        `.${id}{animation:${id} ${cycle}s ease-in-out infinite}@keyframes ${id}{0%,${at || 0.01}%{${a}}${at + duration * 0.75}%{${b}}${end}%,95%{${c}}99%,100%{${a}}}`,
+      )
+    }
+    return ` class="${id}"`
   }
   function heading(symbol, label, suffix = '', sample = false) {
     const right = sample
@@ -89,7 +129,8 @@ export function canvas(theme, w, h, title, cycle) {
     const css = `@font-face{font-family:JB;src:url(data:font/woff2;base64,${fonts.get(chars)}) format("woff2");font-weight:600}
 text{font-family:JB,monospace;font-weight:600;font-variant-ligatures:none}
 [class]{transform-box:fill-box;transform-origin:center}
-${motionCSS(body, cycle)}`
+@media (prefers-reduced-motion:no-preference){${[...rules.values()].join('\n')}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}`
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">
 <title>${esc(title)}</title><style>${css}</style>
 ${rect(1, 1, w - 2, h - 2, 24, card, ` stroke="${border}" stroke-width="2"`)}

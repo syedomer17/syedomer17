@@ -1,4 +1,3 @@
-import { refreshMotion } from './motion.mjs'
 import { resumeUrl, resumeBytes } from './resume.mjs'
 import { mkdir, readFile, writeFile, readdir, unlink, stat } from 'node:fs/promises'
 import { canvas, esc, portrait } from './draw.mjs'
@@ -162,13 +161,7 @@ for (const row of rows) {
     for (const mode of ['light', 'dark']) {
       const filename = key + '-' + mode + '.svg'
       generated.add(filename)
-      if (data.published && metricKeys.includes(key)) {
-        const path = file('cards/' + filename)
-        const old = await readFile(path, 'utf8')
-        const updated = refreshMotion(old, cycleSeconds)
-        if (old !== updated) await writeFile(path, updated)
-        continue
-      }
+      if (data.published && metricKeys.includes(key)) continue
       const c = canvas(config.themes[mode], w, height, alt, cycleSeconds)
       const svg = await c.svg(draw(c, mode === 'dark'))
       await writeFile(file('cards/' + filename), svg)

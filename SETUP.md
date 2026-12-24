@@ -4,15 +4,11 @@ Edit `profile/config.json` for the public profile. The first project list and st
 
 Choose the portrait under `photo.mode` in the same file.
 
-- `hybrid` keeps the portrait visible while a translucent 40 × 40 mosaic passes over it. Reduced motion shows the final photo immediately.
+- `hybrid` reveals the original photograph through a 40 × 40 mosaic. Reduced motion shows the final photo immediately.
 - `photo` keeps the photograph visible throughout the animation.
 - `pixels` keeps the seven-shade mosaic.
 
 The renderer embeds the cropped photograph in the SVG. No external avatar request is needed to display the profile.
-
-## Motion
-
-All cards start with readable content. The highlights and grid animate in a staggered sequence, then settle. Set `cycleSeconds` in `profile/config.json` between 10 and 14 to adjust the pause between sweeps. Reduced motion displays the final frame. An offline build updates the animation styles on existing metric cards without changing any values. Run `npm run build` after applying the source patch. Stage the regenerated `profile/cards/` alongside the source files.
 
 ## Experience and resume
 
