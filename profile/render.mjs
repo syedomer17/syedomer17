@@ -1,5 +1,5 @@
 import { resumeUrl, resumeBytes } from './resume.mjs'
-import { mkdir, readFile, writeFile, readdir, unlink } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, readdir, unlink, stat } from 'node:fs/promises'
 import { canvas, esc, portrait } from './draw.mjs'
 import * as cards from './cards.mjs'
 import { sample, calendarYear, yearToDate } from './metrics.mjs'
@@ -38,11 +38,26 @@ if (
   !data.published &&
   !data.sample &&
   (!data.historyFrom ||
+    !Number.isSafeInteger(data.nonForks) ||
+    !Number.isSafeInteger(data.languageBytes) ||
+    data.languageBytes !== Object.values(data.languages).reduce((sum, size) => sum + size, 0) ||
     data.window?.from !== calendarYear(Date.parse(data.days.at(-1).date)).from ||
     data.contributions !== yearToDate(data.days).total)
 ) {
-  console.log('Ignoring outdated stats cache. Fetch again to update year-to-date activity.')
+  console.log('Ignoring outdated or inconsistent metrics. Fetch again to refresh the cards.')
   data = (await hasPublishedCards()) ? { published: true } : sample()
+}
+// An offline build after git pull must not overwrite newer published data
+// with a local snapshot. An authenticated build just refreshed the cache.
+if (
+  process.env.GITHUB_ACTIONS !== 'true' &&
+  !data.sample &&
+  !data.published &&
+  (await hasPublishedCards()) &&
+  (await stat(file('data/github.json'))).mtimeMs < (await stat(file('cards/stats-dark.svg'))).mtimeMs
+) {
+  console.log('Preserving newer published metrics. Run npm run build with GITHUB_TOKEN to update.')
+  data = { published: true }
 }
 if (process.env.GITHUB_ACTIONS === 'true' && (data.sample || data.published))
   throw Error('GitHub Actions must fetch fresh data before publishing metrics.')

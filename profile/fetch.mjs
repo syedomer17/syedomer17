@@ -117,7 +117,8 @@ export async function collect(login, request = graphql, now = Date.now()) {
   const seen = new Set()
   let after = null,
     stars = 0,
-    repos = 0
+    repos = 0,
+    nonForks = 0
   const languages = Object.create(null)
   do {
     const page = (await request(repositories, { login, after })).user.repositories
@@ -128,7 +129,9 @@ export async function collect(login, request = graphql, now = Date.now()) {
         throw Error('Invalid star count')
       repos++
       stars += repo.stargazerCount
+      if (typeof repo.isFork !== 'boolean') throw Error('Missing fork status')
       if (repo.isFork) continue
+      nonForks++
       let langs = repo.languages
       const seenLanguages = new Set()
       let byteCount = 0
@@ -150,8 +153,12 @@ export async function collect(login, request = graphql, now = Date.now()) {
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null
     if (!after && repos !== page.totalCount) throw Error('Incomplete public repository list')
   } while (after)
+  const languageBytes = Object.values(languages).reduce((sum, size) => sum + size, 0)
+  if (!Number.isSafeInteger(languageBytes)) throw Error('Invalid total language size')
   return {
     login,
+    nonForks,
+    languageBytes,
     window,
     historyFrom,
     days,
@@ -180,6 +187,13 @@ async function main() {
   await writeFile(target + '.tmp', JSON.stringify(data, null, 2) + '\n')
   await rename(target + '.tmp', target)
   console.log('Updated public data for ' + config.username)
+  const sizes = Object.entries(data.languages).sort((a, b) => b[1] - a[1])
+  const summary = data.languageBytes + ' bytes across ' + data.nonForks + ' owned public non-forks'
+  const rows = sizes.map(([name, size]) => {
+    const share = data.languageBytes ? ((size / data.languageBytes) * 100).toFixed(2) : '0.00'
+    return '| ' + name + ' | ' + size + ' | ' + share + '% |'
+  })
+  console.log([summary, ...rows].join('\n'))
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = [
       '## Profile metrics',
@@ -191,11 +205,11 @@ async function main() {
       '',
       '### Language sizes in public non-fork repositories',
       '',
-      '| Language | Bytes |',
-      '|---|---:|',
-      ...Object.entries(data.languages)
-        .sort((a, b) => b[1] - a[1])
-        .map(([name, size]) => '| ' + name + ' | ' + size + ' |'),
+      summary,
+      '',
+      '| Language | Bytes | Share |',
+      '|---|---:|---:|',
+      ...rows,
     ]
     await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
   }

@@ -21,7 +21,12 @@ export function yearToDate(days) {
 export function streaks(days) {
   let run = [],
     longest = []
-  for (const day of days) {
+  // The final calendar date is still open at fetch time. Keep yesterday's
+  // streak until that date closes, without assigning any activity to today.
+  const end = days.at(-1)
+  const previous = days.at(-2)
+  const pending = end?.count === 0 && previous && Date.parse(end.date) - Date.parse(previous.date) === dayMS
+  for (const day of pending ? days.slice(0, -1) : days) {
     const last = run.at(-1)
     if (!day.count || (last && Date.parse(day.date) - Date.parse(last.date) !== dayMS)) run = []
     if (day.count) run.push(day)

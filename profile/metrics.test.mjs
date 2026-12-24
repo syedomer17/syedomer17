@@ -18,7 +18,7 @@ test('streaks cross New Year, reset after gaps, and handle zero days', () => {
     count,
   }))
   assert.deepEqual(streaks(days), { longest: days.slice(2, 5), current: days.slice(-2), total: 13 })
-  assert.equal(streaks(days.slice(0, 6)).current.length, 0)
+  assert.deepEqual(streaks(days.slice(0, 6)).current, days.slice(2, 5))
   assert.equal(streaks([days[2], days[4]]).longest.length, 1)
   assert.equal(streaks([]).total, 0)
 })
@@ -90,6 +90,8 @@ test('GraphQL pagination covers owned public repos and all language pages, exclu
     }
   }
   const data = await collect('test', request, Date.parse('2025-12-31'))
+  assert.equal(data.nonForks, 1)
+  assert.equal(data.languageBytes, 31)
   assert.equal(data.languages.Go, 20)
   assert.equal(data.languages.Python, 11)
   assert.equal(data.contributions, streaks(days).total)
@@ -251,4 +253,36 @@ test('the headline uses calendar contributions, independent of commits and earli
     ),
     /calendar total differs/,
   )
+})
+
+test('an open day never adds a contribution or prematurely ends a streak', () => {
+  const days = [0, 6, 0].map((count, i) => ({ date: '2026-12-' + (22 + i), count }))
+  const early = streaks(days)
+  assert.deepEqual(early.current, [days[1]])
+  assert.equal(early.total, 6)
+  assert.equal(early.longest.length, 1)
+  assert.equal(streaks([...days, { date: '2026-12-25', count: 0 }]).current.length, 0)
+  assert.equal(streaks([days[1], { date: '2026-12-25', count: 0 }]).current.length, 0)
+  days[2].count = 1
+  assert.deepEqual(streaks(days).current, days.slice(1))
+  assert.equal(streaks(days).total, 7)
+  const next = [...days, { date: '2026-12-25', count: 0 }]
+  assert.deepEqual(streaks(next).current, days.slice(1))
+  assert.equal(streaks([...next, { date: '2026-12-26', count: 1 }]).current.length, 1)
+})
+
+test('render the actual streak range and language snapshot date in both themes', async () => {
+  const { canvas } = await import('./draw.mjs')
+  const { streak, languages } = await import('./cards.mjs')
+  const cfg = (await import('./config.json', { with: { type: 'json' } })).default
+  const days = [{ date: '2026-12-23', count: 6 }, { date: '2026-12-24', count: 1 }]
+  for (const theme of Object.values(cfg.themes)) {
+    const card = streak(canvas(theme, 1280, 306, 'Calendar', 12), { days })
+    assert.match(card, />Current streak<.*?>2d<.*?>23 Dec - 24 Dec 2026</)
+    const lang = languages(canvas(theme, 626, 462, 'Languages', 12), {
+      days, languages: { TypeScript: 301, Go: 99 },
+    })
+    assert.match(lang, />24 Dec 2026<.*?>TypeScript<.*?>75%<.*?>Go<.*?>25%</)
+    assert.match(lang, /Public non-forks/)
+  }
 })

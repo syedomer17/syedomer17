@@ -294,7 +294,7 @@ export function languages({ heading, txt, anim, q, secondary, text }, data) {
   const cells = langs.flatMap(({ n }, i) => Array(n).fill(colors[i]))
   const top = 230 - (langs.length - 1) * 24
   return (
-    heading('code', 'Languages', 'Public non-forks', data.sample) +
+    heading('code', 'Languages', date(data.days.at(-1).date), data.sample) +
     repeat(100, (i) =>
       square(34 + (i % 10) * 29, 89 + Math.floor(i / 10) * 29, 24, 5, cells[i] ?? q[0], anim(0.155 * i)),
     ) +
@@ -311,7 +311,7 @@ export function languages({ heading, txt, anim, q, secondary, text }, data) {
           })
           .join('')
       : txt(352, 235, 'No language data', 20, secondary)) +
-    txt(313, 428, '1 square = 1% of code by byte count', 18, secondary, 'middle')
+    txt(313, 428, 'Public non-forks / 1 square = 1% of bytes', 18, secondary, 'middle')
   )
 }
 
@@ -325,7 +325,10 @@ export function streak({ heading, txt, anim, q, secondary, text, border }, data)
   const longestDates = new Set(longest.filter((d) => d.date >= days[0].date).map((d) => d.date))
   let out =
     heading('streak', 'Contribution calendar') +
-    txt(850, 54, data.sample ? 'Sample data' : 'Last 365 days', 18, data.sample ? q[4] : secondary, 'end')
+    txt(
+      850, 54, data.sample ? 'Sample data' : 'Last 365 days / ' + date(days.at(-1).date),
+      18, data.sample ? q[4] : secondary, 'end',
+    )
   let lastMonth = -5,
     step = 0
   for (const [i, d] of days.entries()) {
