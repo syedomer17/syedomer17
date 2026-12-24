@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { circle, group, icon, line, rect, repeat, square, wrap } from './draw.mjs'
-import { streaks, percentages } from './metrics.mjs'
+import { streaks, percentages, yearToDate } from './metrics.mjs'
 
 const letters = {
   A: [14, 17, 17, 31, 17, 17, 17],
@@ -251,7 +251,8 @@ export function stack(c, config) {
   )
 }
 
-export function stats({ heading, txt, anim, q, secondary, text }, data) {
+export function stats({ heading, txt, anim, q, secondary, text, border }, data) {
+  const { year, through, total } = yearToDate(data.days)
   const metrics = [
     ['Commits', data.commits],
     ['PRs', data.prs],
@@ -261,24 +262,29 @@ export function stats({ heading, txt, anim, q, secondary, text }, data) {
   ]
   const max = Math.log1p(Math.max(1, ...metrics.map(([, v]) => v)))
   return (
-    heading('stats', 'GitHub stats', '', data.sample) +
+    heading('stats', 'GitHub stats', date(through), data.sample) +
+    rect(32, 80, 562, 75, 14, q[0]) +
+    txt(52, 126, 'Contributions in ' + year, 24, text) +
+    txt(571, 131, fmt(total), squash(fmt(total), 193, 38), q[4], 'end') +
+    line('M368 182V432', border, 2) +
     metrics
       .map(([label, value], i) => {
-        const x = 83 + i * 115,
-          n = Math.ceil((Math.log1p(value) / max) * 11)
+        const x = [80, 192, 304, 432, 544][i],
+          n = Math.ceil((Math.log1p(value) / max) * 9)
         return (
           repeat(n, (j) =>
-            rect(x - 37, 330 - j * 19, 74, 15, 4, q[j === n - 1 ? 4 : 3], anim(i * 1.4 + j, 'drop')),
+            rect(x - 35, 337 - j * 16, 70, 12, 3, q[j === n - 1 ? 4 : 3], anim(i * 1.4 + j, 'drop')),
           ) +
           group(
-            txt(x, 336 - n * 19, fmt(value), squash(fmt(value), 104, 27), text, 'middle'),
+            txt(x, 341 - n * 16, fmt(value), squash(fmt(value), 100, 26), text, 'middle'),
             anim(i * 1.4 + n, 'rise'),
           ) +
-          txt(x, 380, label, 20, secondary, 'middle')
+          txt(x, 382, label, 20, secondary, 'middle')
         )
       })
       .join('') +
-    txt(313, 428, '365d activity  /  public stars & repos', 18, secondary, 'middle')
+    txt(192, 428, year + ' to date', 18, secondary, 'middle') +
+    txt(488, 428, 'Public repos', 18, secondary, 'middle')
   )
 }
 
@@ -288,7 +294,7 @@ export function languages({ heading, txt, anim, q, secondary, text }, data) {
   const cells = langs.flatMap(({ n }, i) => Array(n).fill(colors[i]))
   const top = 230 - (langs.length - 1) * 24
   return (
-    heading('code', 'Languages', '', data.sample) +
+    heading('code', 'Languages', 'Public non-forks', data.sample) +
     repeat(100, (i) =>
       square(34 + (i % 10) * 29, 89 + Math.floor(i / 10) * 29, 24, 5, cells[i] ?? q[0], anim(0.155 * i)),
     ) +
@@ -305,7 +311,7 @@ export function languages({ heading, txt, anim, q, secondary, text }, data) {
           })
           .join('')
       : txt(352, 235, 'No language data', 20, secondary)) +
-    txt(313, 428, '1 square = 1% of code by size', 18, secondary, 'middle')
+    txt(313, 428, '1 square = 1% of code by byte count', 18, secondary, 'middle')
   )
 }
 

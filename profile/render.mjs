@@ -2,7 +2,7 @@ import { resumeUrl, resumeBytes } from './resume.mjs'
 import { mkdir, readFile, writeFile, readdir, unlink } from 'node:fs/promises'
 import { canvas, esc, portrait } from './draw.mjs'
 import * as cards from './cards.mjs'
-import { sample } from './metrics.mjs'
+import { sample, calendarYear, yearToDate } from './metrics.mjs'
 
 const file = (path) => new URL(path, import.meta.url)
 const config = JSON.parse(await readFile(file('config.json'), 'utf8'))
@@ -33,11 +33,19 @@ try {
   if (e.code !== 'ENOENT') throw e
   data = (await hasPublishedCards()) ? { published: true } : sample()
 }
-// Pre-upgrade caches only contain a year. Never relabel them as lifetime data.
-if (!data.published && !data.sample && !data.historyFrom) {
-  console.log('Ignoring legacy annual cache. Fetch again for lifetime metrics.')
+// An older cache may contain rolling counts. Never label those as calendar-year activity.
+if (
+  !data.published &&
+  !data.sample &&
+  (!data.historyFrom ||
+    data.window?.from !== calendarYear(Date.parse(data.days.at(-1).date)).from ||
+    data.contributions !== yearToDate(data.days).total)
+) {
+  console.log('Ignoring outdated stats cache. Fetch again to update year-to-date activity.')
   data = (await hasPublishedCards()) ? { published: true } : sample()
 }
+if (process.env.GITHUB_ACTIONS === 'true' && (data.sample || data.published))
+  throw Error('GitHub Actions must fetch fresh data before publishing metrics.')
 await resumeBytes(config)
 const photo = await portrait(config.photo)
 const note = data.sample ? 'Sample data. ' : ''
@@ -97,13 +105,13 @@ const rows = [
       'stats',
       462,
       note +
-        'GitHub stats. Commits, pull requests and issues in the last year, public stars and repositories.',
+        'Year-to-date contributions, commits, pull requests and issues. Current public repositories and stars received.',
       (c) => cards.stats(c, data),
     ],
     [
       'languages',
       462,
-      note + 'Language breakdown by size across original public repositories.',
+      note + 'Languages by byte count across owned public repositories, excluding forks.',
       (c) => cards.languages(c, data),
     ],
   ],

@@ -1,10 +1,10 @@
-import { readFile, writeFile, mkdir, rename } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, rename, appendFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { yearWindow, dayMS, iso } from './metrics.mjs'
+import { calendarYear, trailingWindow, yearToDate, dayMS, iso } from './metrics.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
-const languageFields = `edges {size node {name}} pageInfo {hasNextPage endCursor}`
+const languageFields = `totalCount totalSize edges {size node {name}} pageInfo {hasNextPage endCursor}`
 const overview = `query Profile($login:String!, $from:DateTime!, $to:DateTime!) {
   user(login:$login) {
     createdAt
@@ -12,7 +12,7 @@ const overview = `query Profile($login:String!, $from:DateTime!, $to:DateTime!) 
     contributionsCollection(from:$from, to:$to) {
       contributionYears
       totalCommitContributions totalPullRequestContributions totalIssueContributions
-      contributionCalendar { weeks { contributionDays { date contributionCount } } }
+      contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
     }
   }
 }`
@@ -78,8 +78,11 @@ export async function collectCalendar(login, user, window, request) {
   const chunks = [readDays(recent, window)]
   const firstYear = Math.min(new Date(user.createdAt).getUTCFullYear(), ...recent.contributionYears)
   if (!Number.isInteger(firstYear) || firstYear < 1) throw Error('Invalid contribution history start')
-  const firstDate = Date.UTC(firstYear, 0, 1)
-  // The overview already includes the latest 365 days. Walk backwards in
+  const firstDate = Math.min(
+    Date.UTC(firstYear, 0, 1),
+    Date.parse(trailingWindow(Date.parse(window.to)).from),
+  )
+  // The overview already includes January 1 through today. Walk backwards in
   // disjoint UTC windows so leap days and year boundaries count exactly once.
   let until = Date.parse(window.from)
   while (until > firstDate) {
@@ -94,11 +97,24 @@ export async function collectCalendar(login, user, window, request) {
 }
 
 export async function collect(login, request = graphql, now = Date.now()) {
-  const window = yearWindow(now)
+  const window = calendarYear(now)
   const { user } = await request(overview, { login, ...window })
   if (!user) throw Error('No GitHub user found for ' + login)
   const c = user.contributionsCollection
   const { days, historyFrom } = await collectCalendar(login, user, window, request)
+  for (const value of [
+    c.totalCommitContributions,
+    c.totalPullRequestContributions,
+    c.totalIssueContributions,
+  ]) {
+    if (!Number.isSafeInteger(value) || value < 0) throw Error('Invalid activity count')
+  }
+  const { total } = yearToDate(days)
+  if (total !== c.contributionCalendar.totalContributions)
+    throw Error(
+      'GitHub calendar total differs from the sum of its daily contributions. Keeping published stats.',
+    )
+  const seen = new Set()
   let after = null,
     stars = 0,
     repos = 0
@@ -106,16 +122,30 @@ export async function collect(login, request = graphql, now = Date.now()) {
   do {
     const page = (await request(repositories, { login, after })).user.repositories
     for (const repo of page.nodes) {
+      if (!repo.id || seen.has(repo.id)) throw Error('Missing or repeated GitHub repository')
+      seen.add(repo.id)
+      if (!Number.isSafeInteger(repo.stargazerCount) || repo.stargazerCount < 0)
+        throw Error('Invalid star count')
       repos++
       stars += repo.stargazerCount
       if (repo.isFork) continue
       let langs = repo.languages
+      const seenLanguages = new Set()
+      let byteCount = 0
       while (true) {
-        for (const { node, size } of langs.edges) languages[node.name] = (languages[node.name] ?? 0) + size
+        for (const { node, size } of langs.edges) {
+          if (!node.name || seenLanguages.has(node.name) || !Number.isSafeInteger(size) || size < 0)
+            throw Error('Invalid or repeated repository language')
+          seenLanguages.add(node.name)
+          byteCount += size
+          languages[node.name] = (languages[node.name] ?? 0) + size
+        }
         if (!langs.pageInfo.hasNextPage) break
         langs = (await request(moreLanguages, { id: repo.id, after: langs.pageInfo.endCursor })).node
           .languages
       }
+      if (seenLanguages.size !== repo.languages.totalCount || byteCount !== repo.languages.totalSize)
+        throw Error('Incomplete language data for repository ' + repo.id)
     }
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null
     if (!after && repos !== page.totalCount) throw Error('Incomplete public repository list')
@@ -125,6 +155,7 @@ export async function collect(login, request = graphql, now = Date.now()) {
     window,
     historyFrom,
     days,
+    contributions: total,
     commits: c.totalCommitContributions,
     prs: c.totalPullRequestContributions,
     issues: c.totalIssueContributions,
@@ -149,5 +180,24 @@ async function main() {
   await writeFile(target + '.tmp', JSON.stringify(data, null, 2) + '\n')
   await rename(target + '.tmp', target)
   console.log('Updated public data for ' + config.username)
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const lines = [
+      '## Profile metrics',
+      data.window.from.slice(0, 10) + ' through ' + data.window.to.slice(0, 10) + ' UTC',
+      '',
+      '- Contributions from the calendar **' + data.contributions + '**',
+      '- Commits ' + data.commits + ', PRs ' + data.prs + ', issues ' + data.issues,
+      '- Current public repositories ' + data.repos + ', stars received ' + data.stars,
+      '',
+      '### Language sizes in public non-fork repositories',
+      '',
+      '| Language | Bytes |',
+      '|---|---:|',
+      ...Object.entries(data.languages)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, size]) => '| ' + name + ' | ' + size + ' |'),
+    ]
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')
+  }
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) await main()

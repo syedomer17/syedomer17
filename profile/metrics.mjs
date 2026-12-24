@@ -1,8 +1,21 @@
 export const dayMS = 86400000
 export const iso = (time) => new Date(time).toISOString().slice(0, 10)
-export function yearWindow(now = Date.now()) {
+export function trailingWindow(now = Date.now()) {
   const end = iso(now)
   return { from: iso(Date.parse(end) - 364 * dayMS) + 'T00:00:00Z', to: end + 'T23:59:59Z' }
+}
+
+// GitHub's calendar-year view starts on January 1, even on leap years.
+export function calendarYear(now = Date.now()) {
+  const end = iso(now)
+  return { from: end.slice(0, 4) + '-01-01T00:00:00Z', to: end + 'T23:59:59Z' }
+}
+
+export function yearToDate(days) {
+  const through = days.at(-1).date
+  const year = through.slice(0, 4)
+  const total = days.reduce((sum, d) => (d.date.slice(0, 4) === year ? sum + d.count : sum), 0)
+  return { year, through, total }
 }
 
 export function streaks(days) {
@@ -21,7 +34,7 @@ export function streaks(days) {
 export function percentages(bytes) {
   const items = Object.entries(bytes)
     .filter(([, v]) => v > 0)
-    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .sort(([a, x], [b, y]) => Number(a === 'Other') - Number(b === 'Other') || y - x || a.localeCompare(b))
   const total = items.reduce((sum, [, v]) => sum + v, 0)
   if (!total) return []
   if (items.length > 6) items.push(['Other', items.splice(5).reduce((s, [, v]) => s + v, 0)])
